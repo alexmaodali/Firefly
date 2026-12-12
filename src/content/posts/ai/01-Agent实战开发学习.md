@@ -10,6 +10,10 @@ slug: agent-learn-practice
 draft: false
 ---
 
+## repo
+
+[langchain4j-learn: langchain4j-learn](https://gitee.com/alexmaodali/langchain4j-learn)
+
 ## l4j-Reference
 
 [LangChain4j](https://langchain4j.cn/tutorials/chat-and-language-models.html)
@@ -385,7 +389,7 @@ RAG = Retrieval-Augmented Generation，检索增强生成。
 ```java
 /**
   * 问答小助手 根据文档RAG来回答内容
-     * 当用户打招呼时 使用预置的打招呼语
+  * 当用户打招呼时 使用预置的打招呼语
 */
 @RequestMapping("/first-qa-robot")
 public String firstQARobot(String userMessage) {
@@ -441,3 +445,68 @@ public String firstQARobot(String userMessage) {
 }
 ```
 
+## Agentic
+
+[Agents 与 Agentic AI ](https://langchain4j.cn/tutorials/agents.html)
+
+## 分类与情绪分析机器人
+
+分类对于将文本划分到预定义标签中至关重要，例如 **情感分析、意图识别** 和 **实体识别**。[分类](https://langchain4j.cn/tutorials/classification.html#概述)
+
+```java
+@RequestMapping("/sentimentalJudgeRobot")
+public String sentimentalJudgeRobot(@NonNull String userInput) {
+    enum Sentiment {POSITIVE, NEUTRAL, NEGATIVE}
+
+    interface SentimentAnalyzer {
+        @UserMessage("判断一下用户的情绪: {{it}}")
+        Sentiment analyzeSentimentOf(String text);
+
+        @UserMessage("用户提供的句子{{it}}是一个正向的情绪吗？")
+        boolean isPositive(String text);
+    }
+
+    OpenAiChatModel deepseekLLM = DeepSeekLLM.init();
+    SentimentAnalyzer sentimentAnalyzer = AiServices.create(SentimentAnalyzer.class, deepseekLLM);
+
+    return sentimentAnalyzer.analyzeSentimentOf(userInput).toString();
+}
+```
+
+测试用例
+
+```
+正向（POSITIVE）
+1. 这个系统很好用，解决了我很多问题！
+2. 今天的服务太棒了，非常满意。
+
+中性（NEUTRAL）
+1. 这个功能几点上线？
+2. 我想了解一下 IBM 有哪些服务。
+
+负向（NEGATIVE）
+1. 这个系统太难用了，经常报错。
+2. 回复太慢了，体验很差。
+
+边界测试
+1. 还行吧（容易中性）
+2. 一般般，不好不坏（中性）
+```
+
+该情感分类服务可应用于多种场景，包括：
+
+✅ **客户反馈分析**：将客户评价分类为积极、中性或消极。
+✅ **社交媒体监测**：分析社交媒体评论的情感趋势。
+✅ **聊天机器人回复**：理解用户情感以提供更优质的回答。
+
+## SpringBoot集成
+
+[Spring Boot 集成](https://langchain4j.cn/tutorials/spring-boot-integration.html)
+
+[日志记录](https://langchain4j.cn/tutorials/logging.html)
+
+[JSON 编解码器](https://langchain4j.cn/tutorials/json.html)
+
+## MCP
+
+[模型上下文协议](https://langchain4j.cn/tutorials/mcp.html)
