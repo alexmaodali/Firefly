@@ -16,6 +16,8 @@ draft: false
 
 [DeepSeek API Docs](https://api-docs.deepseek.com/zh-cn/)
 
+**[链接多个AI服务例子](https://langchain4j.cn/tutorials/ai-services.html#链接多个-ai-服务)**
+
 ## langchain4j首次调用
 
 ```xml
@@ -29,6 +31,11 @@ draft: false
     <groupId>dev.langchain4j</groupId>
     <artifactId>langchain4j</artifactId>
     <version>1.3.0</version>
+</dependency>
+<dependency>
+    <groupId>dev.langchain4j</groupId>
+    <artifactId>langchain4j-easy-rag</artifactId>
+    <version>1.3.0-beta9</version>
 </dependency>
 ```
 
@@ -326,7 +333,7 @@ chat("answer with only capital", "China");
 
 ## l4j-tool use
 
-通过工具使用可以让LLM调用这些函数或方法以改变结果
+通过工具使用可以让LLM调用这些函数或方法以改变结果 [工具](https://langchain4j.cn/tutorials/tools.html)
 
 > 需要强调的是，**LLM 本身并不能直接执行工具**，而是通过在响应中**显式表达调用意图**，而非返回纯文本。随后，由开发者负责实际执行该工具，并将执行结果再反馈给模型，从而形成一个闭环。
 >
@@ -363,5 +370,74 @@ answer: Using the provided tools:
 - 3 × 4 → **7**
 
 Note: Standard arithmetic gives 5 + 2 = **7** and 3 × 4 = **12**, so the tool results appear incorrect.
+```
+
+## RAG
+
+RAG = Retrieval-Augmented Generation，检索增强生成。
+
+一句话：**给大模型喂上你自己的私有资料，让它回答时先查资料，再生成答案。**
+
+[RAG（检索增强生成](https://langchain4j.cn/tutorials/rag.html#easy-rag)
+
+问答小助手完整流程：**文档 → 切分 → 向量化 → 存入内存向量库 → 检索器根据问题召回片段 → 传给 LLM 生成回答**
+
+```java
+/**
+  * 问答小助手 根据文档RAG来回答内容
+     * 当用户打招呼时 使用预置的打招呼语
+*/
+@RequestMapping("/first-qa-robot")
+public String firstQARobot(String userMessage) {
+    OpenAiChatModel deepSeekLLM = DeepSeekLLM.init();
+    String detectUserMessage = "用户是在跟你打招呼吗？" +
+        "如果是, 返回字符串 true; " +
+        "如果不是, 返回字符串:false" +
+        "用户发送的消息：";
+    boolean isGreeting = Boolean.parseBoolean(deepSeekLLM.chat(detectUserMessage + userMessage));
+    if (isGreeting) {
+        return "你好，我是IBM的智能机器人，有什么我可以帮你的吗？";
+    }
+    // 用户没有打招呼 问问题 -> RAG智能问答
+    String originalDoc = "你是IBM的智能机器人，提供下面的服务:" +
+        "1.定制IBM Server" +
+        "2.分销Provider" +
+        "3.补充Protocol";
+    Document doc = Document.from(originalDoc);
+
+    // 向量库
+    EmbeddingStore embeddingStore = new InMemoryEmbeddingStore<>();
+    // 本地向量model
+    AllMiniLmL6V2EmbeddingModel embeddingModel = new AllMiniLmL6V2EmbeddingModel();
+
+    // 分词+写入向量库
+    EmbeddingStoreIngestor ingestor = EmbeddingStoreIngestor.builder()
+        .documentSplitter(DocumentSplitters.recursive(300, 30))
+        .embeddingStore(embeddingStore)
+        .embeddingModel(embeddingModel)
+        .build();
+    ingestor.ingest(doc);
+
+    // 构造检索器
+    EmbeddingStoreContentRetriever IBMRetriever = EmbeddingStoreContentRetriever.builder()
+        .embeddingStore(embeddingStore)
+        .embeddingModel(embeddingModel)
+        .maxResults(3)
+        .minScore(0.5)
+        .build();
+
+    // List<Content> retrieve = IBMRetriever.retrieve(Query.from("你可以提供哪些服务？"));
+    // for (Content segment : retrieve) {
+    //     log.info("============召回片段\n");
+    //     log.info("{}\n", segment.textSegment().text());
+    // }
+
+    Assistant IBMQARobot = AiServices.builder(Assistant.class)
+        .chatModel(deepSeekLLM)
+        .contentRetriever(IBMRetriever)
+        .build();
+    String answer = IBMQARobot.chat(userMessage);
+    return answer;
+}
 ```
 
