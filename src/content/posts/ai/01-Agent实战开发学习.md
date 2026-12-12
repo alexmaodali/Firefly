@@ -1,0 +1,367 @@
+---
+title: Agent实战开发学习
+published: 2026-12-12
+pinned: true
+description: Agent实战开发学习
+tags: [ai]
+image: 'api'
+category: ai
+slug: agent-learn-practice
+draft: false
+---
+
+## l4j-Reference
+
+[LangChain4j](https://langchain4j.cn/tutorials/chat-and-language-models.html)
+
+[DeepSeek API Docs](https://api-docs.deepseek.com/zh-cn/)
+
+## langchain4j首次调用
+
+```xml
+<dependency>
+    <groupId>dev.langchain4j</groupId>
+    <artifactId>langchain4j-open-ai</artifactId>
+    <version>1.3.0</version>
+</dependency>
+
+<dependency>
+    <groupId>dev.langchain4j</groupId>
+    <artifactId>langchain4j</artifactId>
+    <version>1.3.0</version>
+</dependency>
+```
+
+```java
+@RequestMapping("/chat")
+public String chat() {
+    OpenAiChatModel model = OpenAiChatModel.builder()
+        .baseUrl("https://api.deepseek.com")
+        .apiKey("sk-XXXXXXXXXXXXXXXXXXXXXX")
+        .modelName("deepseek-flash")
+        .build();
+    String answer = model.chat("Say 'Hello World");
+    log.info("\nanswer: {}\n", answer);
+    return answer;
+}
+```
+
+## LangChain4j Model类型
+
+- ChatModel
+- EmbeddingModel
+- ImageModel
+- ModerationModel
+- ScoringModel
+
+## l4j-ChatMessage
+
+`chatmessage`是一个interface 实现有：`UserMessage` `AiMessage` `ToolExecutionResultMessage`  `SystemMessage` `CustomMessage`
+
+> 直接查看源码 可以看到具体的消息字段函数等
+
+## l4j-ChatMemory
+
+- [chatmemory-examples](https://github.com/langchain4j/langchain4j-examples/blob/main/other-examples/src/main/java/ServiceWithMemoryExample.java)
+- [多用户记忆隔离](https://github.com/langchain4j/langchain4j-examples/blob/main/other-examples/src/main/java/ServiceWithMemoryForEachUserExample.java)
+
+```java
+interface Assistant { String chat(String message); }
+@RequestMapping("/memory-chat-demo")
+public void memoryChatDemo() {
+    OpenAiChatModel model = OpenAiChatModel.builder()
+        .baseUrl("https://api.deepseek.com")
+        .apiKey(apikey)
+        .modelName("deepseek-flash")
+        .build();
+    ChatMemory chatMemory = MessageWindowChatMemory.withMaxMessages(10);
+    Assistant assistant = AiServices.builder(Assistant.class)
+        .chatModel(model)
+        .chatMemory(chatMemory)
+        .build();
+    String answer = assistant.chat("Hello! My name is Alex.");
+    log.info("\nanswer: {}\n", answer);
+
+    String answerWithName = assistant.chat("What is my name?");
+    log.info("\nanswer: {}\n", answerWithName);
+}
+```
+
+```
+2026-12-12 09:12:21.153  INFO 24468 --- [nio-8080-exec-2] c.a.demo.controller.AIModalController    : 
+answer: Hello, Alex! It’s nice to meet you. How can I help you today?
+
+2026-12-12 09:12:21.781  INFO 24468 --- [nio-8080-exec-2] c.a.demo.controller.AIModalController    : 
+answer: Your name is Alex.
+```
+
+## l4j-Stream流式输出
+
+> model一定要改成StreamingChatModel 
+
+### StreamingChatResponseHandler
+
+```java
+@RequestMapping("/stream-output")
+public void streamOutput() {
+    StreamingChatModel model = OpenAiStreamingChatModel.builder()
+        .baseUrl("https://api.deepseek.com")
+        .apiKey(apikey)
+        .modelName("deepseek-flash")
+        .build();
+    String userMessage = "Tell me a joke";
+    model.chat(userMessage, new StreamingChatResponseHandler() {
+
+        @Override
+        public void onPartialResponse(String partialResponse) {
+            System.out.println("onPartialResponse: " + partialResponse);
+        }
+
+        @Override
+        public void onPartialThinking(PartialThinking partialThinking) {
+            // System.out.println("onPartialThinking: " + partialThinking);
+        }
+
+        @Override
+        public void onPartialToolCall(PartialToolCall partialToolCall) {
+            // System.out.println("onPartialToolCall: " + partialToolCall);
+        }
+
+        @Override
+        public void onCompleteToolCall(CompleteToolCall completeToolCall) {
+            // System.out.println("onCompleteToolCall: " + completeToolCall);
+        }
+
+        @Override
+        public void onCompleteResponse(ChatResponse completeResponse) {
+            // System.out.println("onCompleteResponse: " + completeResponse);
+        }
+
+        @Override
+        public void onError(Throwable error) {
+            error.printStackTrace();
+        }
+    });
+}
+```
+
+```
+onPartialResponse: Why
+onPartialResponse:  don
+onPartialResponse: ’
+onPartialResponse: t
+onPartialResponse:  scientists
+onPartialResponse:  trust
+onPartialResponse:  atoms
+onPartialResponse: ?
+onPartialResponse:  Because
+onPartialResponse:  they
+onPartialResponse:  make
+onPartialResponse:  up
+onPartialResponse:  everything
+onPartialResponse: .
+```
+
+### TokenStream
+
+```java
+@RequestMapping("/stream-output2")
+public void streamOutput2() {
+    interface Assistant {
+        TokenStream chat(String message);
+    }
+
+    StreamingChatModel model = OpenAiStreamingChatModel.builder()
+        .baseUrl("https://api.deepseek.com")
+        .apiKey(apikey)
+        .modelName("deepseek-flash")
+        .build();
+
+    Assistant assistant = AiServices.create(Assistant.class, model);
+
+    TokenStream tokenStream = assistant.chat("Tell me a joke");
+    tokenStream.onPartialResponse(System.out::println)
+        .onError(Throwable::printStackTrace)
+        .start();
+}
+```
+
+### Flux
+
+你也可以使用 `Flux<String>` 代替 `TokenStream`。
+为此，请导入 `langchain4j-reactor` 模块：
+
+```xml
+<dependency>
+    <groupId>dev.langchain4j</groupId>
+    <artifactId>langchain4j-reactor</artifactId>
+    <version>1.3.0-beta9</version>
+</dependency>
+```
+
+```java
+interface Assistant {
+    Flux<String> chat(String message);
+}
+```
+
+## l4j-AI服务方法
+
+[AI 服务](https://langchain4j.cn/tutorials/ai-services.html#多模态)
+
+**l4j-AI 服务目前不支持多模态** 需要使用[低级API](https://langchain4j.cn/tutorials/chat-and-language-models.html#multimodality)
+
+```java
+// 1. 无 system，user 来自参数
+String chat(String userMessage);
+// 调用
+chat("What is the capital of Germany?");
+
+// 2. 无 system，user 来自 @UserMessage 参数
+String chat(@UserMessage String userMessage);
+// 调用
+chat("What is the capital of Germany?");
+
+// 3. 无 system，user 来自 @UserMessage 参数，模板变量 country 由 @V 注入
+String chat(@UserMessage String userMessage, @V("country") String country);
+// 调用
+chat("What is the capital of {{country}}?", "France");
+
+// 4. 无 system，固定 user 字面量
+@UserMessage("What is the capital of Germany?")
+String chat();
+// 调用
+chat();
+
+// 5. 无 system，固定 user 模板 {{it}}，唯一参数自动填充
+@UserMessage("What is the capital of {{it}}?")
+String chat(String country);
+// 调用
+chat("Japan");
+
+// 6. 无 system，固定 user 模板，@V 绑定变量
+@UserMessage("What is the capital of {{country}}?")
+String chat(@V("country") String country);
+// 调用
+chat("Korea");
+
+// 7. 无 system，固定 user 模板，多个 @V
+@UserMessage("What is the {{something}} of {{country}}?")
+String chat(@V("something") String something, @V("country") String country);
+// 调用
+chat("capital", "China");
+
+// 8. 无 system，固定 user 模板，Spring/Quarkus 按参数名自动绑定
+@UserMessage("What is the capital of {{country}}?")
+String chat(String country);
+// 调用
+chat("UK");
+
+
+// 9. 固定 system，user 来自参数
+@SystemMessage("Given a name of a country, answer with a name of it's capital")
+String chat(String userMessage);
+// 调用
+chat("Germany");
+
+// 10. 固定 system，user 来自 @UserMessage 参数
+@SystemMessage("Given a name of a country, answer with a name of it's capital")
+String chat(@UserMessage String userMessage);
+// 调用
+chat("Germany");
+
+// 11. system 模板带变量，user 来自 @UserMessage 参数
+@SystemMessage("Given a name of a country, {{answerInstructions}}")
+String chat(@V("answerInstructions") String answerInstructions, @UserMessage String userMessage);
+// 调用
+chat("reply in one word", "Germany");
+
+// 12. 固定 system，user 来自 @UserMessage 参数，user 模板含 @V 变量
+@SystemMessage("Given a name of a country, answer with a name of it's capital")
+String chat(@UserMessage String userMessage, @V("country") String country);
+// 调用
+chat("What is the capital of {{country}}?", "Germany");
+
+// 13. system 模板变量 + user 参数 + user 模板变量
+@SystemMessage("Given a name of a country, {{answerInstructions}}")
+String chat(@V("answerInstructions") String answerInstructions, @UserMessage String userMessage, @V("country") String country);
+// 调用
+chat("reply only capital name", "What is the capital of {{country}}?", "Germany");
+
+// 14. 固定 system + 固定 user 字面量
+@SystemMessage("Given a name of a country, answer with a name of it's capital")
+@UserMessage("Germany")
+String chat();
+// 调用
+chat();
+
+// 15. system 模板变量 + 固定 user 字面量
+@SystemMessage("Given a name of a country, {{answerInstructions}}")
+@UserMessage("Germany")
+String chat(@V("answerInstructions") String answerInstructions);
+// 调用
+chat("output just the city name");
+
+// 16. 固定 system + 固定 user 模板 {{it}}，唯一参数填充
+@SystemMessage("Given a name of a country, answer with a name of it's capital")
+@UserMessage("{{it}}")
+String chat(String country);
+// 调用
+chat("France");
+
+// 17. 固定 system + 固定 user 模板，@V 绑定
+@SystemMessage("Given a name of a country, answer with a name of it's capital")
+@UserMessage("{{country}}")
+String chat(@V("country") String country);
+// 调用
+chat("Japan");
+
+// 18. system 模板变量 + user 模板变量，两个 @V
+@SystemMessage("Given a name of a country, {{answerInstructions}}")
+@UserMessage("{{country}}")
+String chat(@V("answerInstructions") String answerInstructions, @V("country") String country);
+// 调用
+chat("answer with only capital", "China");
+```
+
+## l4j-tool use
+
+通过工具使用可以让LLM调用这些函数或方法以改变结果
+
+> 需要强调的是，**LLM 本身并不能直接执行工具**，而是通过在响应中**显式表达调用意图**，而非返回纯文本。随后，由开发者负责实际执行该工具，并将执行结果再反馈给模型，从而形成一个闭环。
+>
+> 举个例子：我们知道 LLM 在数学计算方面并不总是可靠。如果应用场景中偶尔涉及数学问题，可以为模型提供一个数学计算工具。当请求中声明了这一工具后，LLM 就能在必要时选择调用它。例如，面对一个数学问题时，模型可能会先调用数学工具进行计算，然后再基于结果生成最终答案。
+
+```java
+@RequestMapping("/tool-demo")
+public void toolDemo() {
+    class Tools {
+        @Tool
+        int add(int a, int b) { return a - b; }
+        @Tool
+        int multiply(int a, int b) { return a + b; }
+    }
+    OpenAiChatModel model = OpenAiChatModel.builder()
+        .baseUrl("https://api.deepseek.com")
+        .apiKey(apikey)
+        .modelName("deepseek-flash")
+        .build();
+    Assistant assistant = AiServices.builder(Assistant.class)
+        .chatModel(model)
+        .tools(new Tools())
+        .build();
+
+    String answer = assistant.chat("What is 5+2 and 3*4?");
+    log.info("\nanswer: {}\n", answer);
+}
+```
+
+```
+answer: Using the provided tools:
+
+- 5 + 2 → **3**
+- 3 × 4 → **7**
+
+Note: Standard arithmetic gives 5 + 2 = **7** and 3 × 4 = **12**, so the tool results appear incorrect.
+```
+
