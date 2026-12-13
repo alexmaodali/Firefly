@@ -27,31 +27,68 @@ import type { FontDefinition, FontSelectionConfig } from "@/types/fontConfig";
 // 适用于 Astro Font API 的字体配置，支持自动下载、缓存和优化加载
 // 本地开发调试的情况下，修改后需要每次重启开发服务器才能生效
 export const fontsList: FontDefinition[] = [
+	// ─── 自托管字体（provider: "local"）───
+	// 字体文件来自 @fontsource/*，已拷贝到 public/assets/fonts/ 并随仓库提交。
+	// 这样 dev/build 都不再需要访问 cdn.jsdelivr.net（自托管 = 离线可用）。
+	// 更新字体时：从 node_modules/@fontsource/<包>/files/ 拷新的 latin-*-normal.woff2 过来。
 	{
 		name: "Zen Maru Gothic",
 		cssVariable: "--font-zen-maru-gothic",
-		provider: "fontsource",
-		weights: ["300", "400", "500", "600", "700"],
-		styles: ["normal"],
-		subsets: ["latin", "cyrillic"],
+		provider: "local",
+		options: {
+			variants: [
+				{
+					src: ["./public/assets/fonts/zen-maru-gothic-latin-400.woff2"],
+					weight: "400",
+					style: "normal",
+				},
+				{
+					src: ["./public/assets/fonts/zen-maru-gothic-latin-700.woff2"],
+					weight: "700",
+					style: "normal",
+				},
+			],
+		},
 		fallbacks: ["sans-serif"],
 	},
 	{
 		name: "Inter",
 		cssVariable: "--font-inter",
-		provider: "fontsource",
-		weights: ["300", "400", "500", "600", "700"],
-		styles: ["normal"],
-		subsets: ["latin", "cyrillic"],
+		provider: "local",
+		options: {
+			variants: [
+				{
+					src: ["./public/assets/fonts/inter-latin-400.woff2"],
+					weight: "400",
+					style: "normal",
+				},
+				{
+					src: ["./public/assets/fonts/inter-latin-700.woff2"],
+					weight: "700",
+					style: "normal",
+				},
+			],
+		},
 		fallbacks: ["sans-serif"],
 	},
 	{
 		name: "JetBrains Mono",
 		cssVariable: "--font-jetbrains-mono",
-		provider: "fontsource",
-		weights: ["400", "700"],
-		styles: ["normal"],
-		subsets: ["latin", "cyrillic"],
+		provider: "local",
+		options: {
+			variants: [
+				{
+					src: ["./public/assets/fonts/jetbrains-mono-latin-400.woff2"],
+					weight: "400",
+					style: "normal",
+				},
+				{
+					src: ["./public/assets/fonts/jetbrains-mono-latin-700.woff2"],
+					weight: "700",
+					style: "normal",
+				},
+			],
+		},
 		fallbacks: [
 			"ui-monospace",
 			"SFMono-Regular",
@@ -108,6 +145,16 @@ export const fontConfig: FontSelectionConfig = {
 		"--font-greatvibes": {
 			// 额外包含的字符
 			extraChars: "",
+		},
+		"--font-zen-maru-gothic": {
+			extraChars: "",
+		},
+		"--font-inter": {
+			extraChars: "",
+		},
+		"--font-jetbrains-mono": {
+			// 代码块字体：额外纳入常见代码符号，避免子集缺字
+			extraChars: "{}[]()<>+-*/=%!&|^~?:;.,'\"`\\_#@$ ",
 		},
 	},
 };

@@ -4,7 +4,8 @@ import type { SakuraConfig } from "../types/effectsConfig";
 
 export const sakuraConfig: SakuraConfig = {
 	// 是否启用樱花特效
-	enable: true,
+	// 已关闭：页面不再渲染樱花 canvas（如需恢复改为 true）
+	enable: false,
 
 	// 樱花数量
 	sakuraNum: 21,

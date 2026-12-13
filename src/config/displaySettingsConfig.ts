@@ -48,5 +48,6 @@ export const displaySettingsConfig: DisplaySettingsConfig = {
 	// ── 特效 (Effects) ────────────────────────────────────
 
 	// 樱花特效开关
-	sakuraSwitchable: true,
+	// 已关闭：设置面板不再显示「特效」标签页（如需恢复改为 true）
+	sakuraSwitchable: false,
 };

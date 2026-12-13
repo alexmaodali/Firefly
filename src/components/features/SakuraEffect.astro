@@ -544,9 +544,14 @@
 		window.sakuraInitialized = true;
 
 		// 读取用户设置(localStorage 优先,缺省回退到配置默认值)
+		// 注意:sakuraConfig.enable 是总开关,为 false 时直接忽略 localStorage(配置优先),
+		// 否则用户浏览器里残留的 sakuraEnabled=true 会让「配置关闭」失效
 		const storedEnabled = localStorage.getItem("sakuraEnabled");
-		const isEnabled =
-			storedEnabled !== null ? storedEnabled === "true" : sakuraConfig.enable;
+		const isEnabled = sakuraConfig.enable
+			? storedEnabled !== null
+				? storedEnabled === "true"
+				: true
+			: false;
 		const cfg: SakuraConfig = Object.assign({}, sakuraConfig, {
 			enable: isEnabled,
 		});
