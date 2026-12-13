@@ -10,6 +10,16 @@ slug: agent-learn
 draft: false
 ---
 
+## Agent实战开发学习
+
+如果你有Agen开发的基础知识，请移步：
+
+
+
+[[agent-learn-practice]]
+
+
+
 ## Agent开发学习
 
 ### 开发本质

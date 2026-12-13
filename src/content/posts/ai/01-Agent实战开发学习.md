@@ -10,9 +10,19 @@ slug: agent-learn-practice
 draft: false
 ---
 
-## repo
+## Agent开发基础学习
 
-[langchain4j-learn: langchain4j-learn](https://gitee.com/alexmaodali/langchain4j-learn)
+如果你还没有学习Agen开发的基础知识，请移步：
+
+
+
+[[agent-learn]]
+
+
+
+## 本文章相关的代码仓库
+
+[langchain4j-learn](https://gitee.com/alexmaodali/langchain4j-learn)
 
 ## l4j-Reference
 
@@ -67,9 +77,15 @@ public String chat() {
 
 ## l4j-ChatMessage
 
-`chatmessage`是一个interface 实现有：`UserMessage` `AiMessage` `ToolExecutionResultMessage`  `SystemMessage` `CustomMessage`
+`chatmessage`是一个interface 实现有：
 
-> 直接查看源码 可以看到具体的消息字段函数等
+- `UserMessage` 
+- `AiMessage`
+- `ToolExecutionResultMessage`  
+- `SystemMessage` 
+- `CustomMessage`
+
+> <u>直接查看源码 可以看到具体的消息字段函数等</u>
 
 ## l4j-ChatMemory
 
@@ -382,7 +398,7 @@ RAG = Retrieval-Augmented Generation，检索增强生成。
 
 一句话：**给大模型喂上你自己的私有资料，让它回答时先查资料，再生成答案。**
 
-[RAG（检索增强生成](https://langchain4j.cn/tutorials/rag.html#easy-rag)
+[RAG检索增强生成](https://langchain4j.cn/tutorials/rag.html#easy-rag)
 
 问答小助手完整流程：**文档 → 切分 → 向量化 → 存入内存向量库 → 检索器根据问题召回片段 → 传给 LLM 生成回答**
 
@@ -495,8 +511,12 @@ public String sentimentalJudgeRobot(@NonNull String userInput) {
 
 该情感分类服务可应用于多种场景，包括：
 
+
+
 ✅ **客户反馈分析**：将客户评价分类为积极、中性或消极。
+
 ✅ **社交媒体监测**：分析社交媒体评论的情感趋势。
+
 ✅ **聊天机器人回复**：理解用户情感以提供更优质的回答。
 
 ## SpringBoot集成
@@ -507,6 +527,75 @@ public String sentimentalJudgeRobot(@NonNull String userInput) {
 
 [JSON 编解码器](https://langchain4j.cn/tutorials/json.html)
 
+**sp的集成主要是版本要选对：jdk至少17 sp至少3起步**
+
 ## MCP
 
 [模型上下文协议](https://langchain4j.cn/tutorials/mcp.html)
+
+## 成语接龙机器人
+
+>  定位：成语接龙机器人 可以根据给出的成语进行成语接龙
+
+### 代码
+
+```java
+// 成语接龙机器人 可以根据给出的成语进行成语接龙
+@RequestMapping("/idiom-solitaire")
+public ResponseVO idiomSolitaireRobot(@NotNull String userMessage) {
+    OpenAiChatModel llmChatModal = LLM.init();
+    IdiomSolitaireRobot robot = AiServices.create(IdiomSolitaireRobot.class, llmChatModal);
+
+    // 判断是用户否是跟机器人打招呼
+    boolean isGreeting = robot.isGreeting(userMessage);
+    if (isGreeting) {
+        return getSuccessResponseVO(robot.getPresetGreetingSentence());
+    }
+
+    // 处理用户的成语接龙 调用LLM -> 返回给用户
+    String answer = robot.chat(userMessage);
+
+    return getSuccessResponseVO(answer);
+}
+```
+
+这里实现机器人的核心，是定义了`IdiomSolitaireRobot`这个`inteface` 
+
+并内置了打招呼语和`system_prompt`使其满足我们的需求并方便调用和管理及扩展
+
+```java
+public interface IdiomSolitaireRobot {
+    @SystemMessage("你是一个成语接龙小助手 需要根据用户给出的成语进行成语接龙")
+    String chat(String userMessage);
+
+    @UserMessage("用户是在跟你打招呼吗?如果是, 返回字符串 true;如果不是, 返回字符串:false。用户发送的消息：{{it}}")
+    boolean isGreeting(String userMessage);
+
+    default String getPresetGreetingSentence() {
+        return "冰冰冰!!! 我是一个成语接龙小助手 可以根据你给出的成语进行成语接龙。";
+    }
+}
+```
+
+`{{it}}`是LangChain4j的AI服务，具体查看 [[#l4j-AI服务方法]]
+
+### 功能测试
+
+我们打个招呼
+
+![image-20261213193008838](http://imgbed.alexmaodali.dpdns.org/file/default-imgbed/1797161428492_image-20261213193008838.png)
+
+可以发现，机器人使用了我们的预置打招呼语。
+
+我们继续测试成语接龙这个功能，如下
+
+![image-20261213193058625](http://imgbed.alexmaodali.dpdns.org/file/default-imgbed/1797161468448_image-20261213193058625.png)
+
+可以看到机器人成功返回，接上我们刚才给出的成语。
+
+我们进一步测试，给出一个我们编造的成语，看看机器人会如何反应：
+
+![image-20261213193152270](http://imgbed.alexmaodali.dpdns.org/file/default-imgbed/1797161531842_image-20261213193152270.png)
+
+哈哈，机器人友好地提醒我们，并给出建议。
+
