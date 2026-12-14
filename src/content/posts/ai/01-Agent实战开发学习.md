@@ -533,6 +533,8 @@ public String sentimentalJudgeRobot(@NonNull String userInput) {
 
 [模型上下文协议](https://langchain4j.cn/tutorials/mcp.html)
 
+Mcp本质就是对外的Tool
+
 ## 成语接龙机器人
 
 >  定位：成语接龙机器人 可以根据给出的成语进行成语接龙
@@ -599,3 +601,14 @@ public interface IdiomSolitaireRobot {
 
 哈哈，机器人友好地提醒我们，并给出建议。
 
+## Skill
+
+[SKILL调用过程](https://zhuanlan.zhihu.com/p/2037081738103481149)
+
+[L4j-Skill调用示例](https://blog.csdn.net/penngo/article/details/160090490)
+
+skill的本质就是一个一个的Tool
+
+## 其他推荐文章
+
+[问答小助手实现思路](https://blog.csdn.net/weixin_29057065/article/details/162469011)
