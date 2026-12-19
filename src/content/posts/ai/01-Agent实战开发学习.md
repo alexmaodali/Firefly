@@ -609,6 +609,148 @@ public interface IdiomSolitaireRobot {
 
 skill的本质就是一个一个的Tool
 
+## SSE实战
+
+### 效果
+
+![sse-demo](http://imgbed.alexmaodali.dpdns.org/file/default-imgbed/1797652073323_sse-demo.gif)
+
+![image-20261219115134937](http://imgbed.alexmaodali.dpdns.org/file/default-imgbed/1797652310600_image-20261219115134937.png)
+
+### 后端
+
+`SseEmitter`的线程池需要单独管理
+
+```java
+@GetMapping("/sse-chat-demo")
+public SseEmitter sseChatDemo(@RequestParam(defaultValue = "你好") String userMessage) {
+    userMessage = "你好，我是AI助手。\n" +
+        "我来给你演示换行效果。\n" +
+        "\n" +
+        "第一行内容\n" +
+        "第二行内容\n" +
+        "第三行内容\n" +
+        "\n" +
+        "这里有一段超长文本用来测试折行：abcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuvwxyz\n" +
+        "\n" +
+        "结束标记";
+    SseEmitter emitter = new SseEmitter(60_000L);
+    emitter.onTimeout(() -> log.warn("[sse] timeout"));
+    emitter.onError(e -> log.warn("[sse] onerror: {}", e.toString()));
+    emitter.onCompletion(() -> log.info("[sse] complete"));
+
+    String finalUserMessage = userMessage;
+    pool.execute(() -> {
+        try {
+            send(emitter, event("start", null));
+            String text = "收到你的消息：" + finalUserMessage + "\n------------This is mock of SSE)";
+
+            // 按chunk推片
+            for (int i = 0; i < text.length(); i = i + 4) {
+                send(emitter, event("chunk", text.substring(i, Math.min(i + 4, text.length()))));
+                Thread.sleep(80);
+            }
+            send(emitter, event("done", null));
+            emitter.complete();
+        } catch (Exception e) {
+            log.warn("[sse] error: {}", e.toString());
+            emitter.completeWithError(e);
+        }
+    });
+
+    return emitter;
+}
+
+private void send(SseEmitter emitter, Map<String, Object> body) throws Exception {
+    emitter.send(SseEmitter.event().data(JsonUtils.convertObj2Json(body)));
+}
+
+private Map<String, Object> event(String type, String content) {
+    Map<String, Object> map = new LinkedHashMap<>();
+    map.put("type", type);
+    if (content != null) {
+        map.put("content", content);
+    }
+    map.put("timestamp", System.currentTimeMillis());
+    return map;
+}
+```
+
+### 前端
+
+使用原生`EventSource`，根据后端不同类型的消息`type`来处理具体的内容
+
+```js
+const content = ref('')
+const status = ref('idle')
+let es: null | EventSource = null
+
+const startSSE = () => {
+  stopSSE()
+  content.value = ''
+  status.value = 'streaming'
+
+  es = new EventSource('/api/ai/sse-chat-demo')
+
+  es.onmessage = (e) => {
+    let event
+    try {
+      event = JSON.parse(e.data)
+    } catch {
+      console.log('sse收到非json内容: ', e.data)
+      return
+    }
+
+    switch (event.type) {
+      case 'start':
+        console.log('start [sse]: ')
+        break
+      case 'chunk':
+        content.value += event.content ?? ''
+        break
+      case 'done':
+        console.log('done')
+        stopSSE()
+        break
+      case 'error':
+        status.value = 'error'
+        stopSSE()
+        break
+      default:
+        console.warn('[sse] 未知事件', event.type)
+    }
+  }
+
+  es.onerror = () => {
+    status.value = 'error'
+    stopSSE
+  }
+}
+
+const stopSSE = () => {
+  if (es) {
+    es.close()
+    es = null
+  }
+}
+
+onMounted(() => {
+  startSSE()
+})
+
+onUnmounted(()=>stopSSE())
+```
+
+```html
+<div class="... whitespace-pre-wrap overflow-y-auto wrap-break-word">
+    <div>{{ content }}</div>
+</div>
+```
+
+`whitespace-pre-wrap overflow-y-auto wrap-break-word`保持换行、自动滚动
+
 ## 其他推荐文章
 
 [问答小助手实现思路](https://blog.csdn.net/weixin_29057065/article/details/162469011)
+
+[l4j-Skill使用示例](https://cloud.tencent.com/developer/article/2660992)
