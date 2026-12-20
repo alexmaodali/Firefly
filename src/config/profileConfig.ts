@@ -12,7 +12,7 @@ export const profileConfig: ProfileConfig = {
 	name: "Alexmaodali",
 
 	// 个人签名
-	bio: "热爱生活 爱音乐 爱佳人",
+	bio: "永远青春 永远热泪盈眶",
 
 	// 链接配置
 	// 已经预装的图标集：fa7-brands，fa7-regular，fa7-solid，material-symbols，simple-icons

@@ -749,6 +749,16 @@ onUnmounted(()=>stopSSE())
 
 `whitespace-pre-wrap overflow-y-auto wrap-break-word`保持换行、自动滚动
 
+## 知识库+RAG+向量数据库Milvus实战
+
+如果你还没有安装milvus，参考：
+
+
+
+[[ windows-docker-ref#Milvus安装 ]]
+
+
+
 ## 其他推荐文章
 
 [问答小助手实现思路](https://blog.csdn.net/weixin_29057065/article/details/162469011)
