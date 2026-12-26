@@ -759,6 +759,26 @@ onUnmounted(()=>stopSSE())
 
 
 
+```mermaid
+sequenceDiagram
+    participant U as 用户
+    participant C as AiChatController
+    participant R as 检索器
+    participant V as Milvus
+    participant M as 大模型
+
+    U->>C: 提问（POST /ai/chat/stream）
+    C->>R: 先把问题交给检索器
+    R->>V: 向量相似度搜索 topK
+    V-->>R: 相关片段（含 metadata）
+    R-->>C: 拼好的上下文
+    C->>M: 系统提示词 + 检索片段 + 用户问题
+    M-->>C: 流式回答
+    C-->>U: data: chunk / done
+```
+
+
+
 ## 其他推荐文章
 
 [问答小助手实现思路](https://blog.csdn.net/weixin_29057065/article/details/162469011)
