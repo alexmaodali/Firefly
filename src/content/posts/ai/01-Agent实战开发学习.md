@@ -759,6 +759,8 @@ onUnmounted(()=>stopSSE())
 
 
 
+RAG全流程：
+
 ```mermaid
 sequenceDiagram
     participant U as 用户
@@ -778,6 +780,48 @@ sequenceDiagram
 ```
 
 
+
+代码太多，这里就不贴了
+
+
+
+## ReAct
+
+ReAct = Reasoning + Act
+
+ReAct 的本质是 **推理和行动交替循环**；提示词 + 工具是实现手段，function calling 是现代更干净的实现方式
+
+### 老式ReAct
+
+prompt 约定文本格式，框架正则解析文本
+
+```java
+public interface ReActAssistant {
+    @SystemMessage("""
+            你是一个使用ReAct（Reasoning and Acting）模式的智能助手。
+            请按照以下步骤思考：
+            1. 理解用户的问题
+            2. 思考解决问题需要什么信息
+            3. 如果需要计算或查询，选择合适的工具
+            4. 使用工具获取结果
+            5. 基于结果给出最终答案
+
+            请用中文思考和回答。
+            当使用工具时，明确说明你要使用的工具。
+            """)
+    @UserMessage("问：{{request}}")
+    @Agent("基于用户提供的问题进行思考和回答")
+    String chat(@V("request") String request);
+}
+```
+
+其中` @Agent("基于用户提供的问题进行思考和回答")`是给其他Agentic看的 告诉 Agentic 框架 / 其他 Agent：这个智能体的能力说明
+
+### 现代ReAct
+
+依托模型原生 tool use 协议，结构化传递，解析更稳定。
+
+直接定义Tool，然后注入到Model里面
 
 ## 其他推荐文章
 
