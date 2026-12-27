@@ -749,7 +749,7 @@ onUnmounted(()=>stopSSE())
 
 `whitespace-pre-wrap overflow-y-auto wrap-break-word`保持换行、自动滚动
 
-## 知识库+RAG+向量数据库Milvus实战
+## 知识库+RAG+Milvus+Router+WebSearch实战
 
 如果你还没有安装milvus，参考：
 
@@ -782,6 +782,50 @@ sequenceDiagram
 
 
 代码太多，这里就不贴了
+
+
+
+Router+WebSearch最终效果：
+
+![web-search](http://imgbed.alexmaodali.dpdns.org/file/default-imgbed/1798371769279_web-search.gif)
+
+
+
+时序图：
+
+```mermaid
+sequenceDiagram
+    autonumber
+    participant U as 用户
+    participant C as AiChatController
+    participant Q as QueryRouterComponent
+    participant L as deepseek-flash
+    participant A as AiChatAssistant
+    participant W as WebSearchService
+    participant M as Milvus
+
+    U->>C: POST /ai/chat/stream
+    Note over C: 前置步骤不变<br/>查会话 → saveUser → touchSession → 建 SseEmitter → 发 start
+    C->>Q: decide(sessionId, message)
+    Q->>Q: 从 ai_chat_detail_info 取最近 2 轮历史
+    Q->>L: 一次非流式分类调用（3s 超时）
+    L-->>Q: {"route":"WEB","query":"今日电影上映"}
+    Q-->>C: RouteDecision
+    C-->>U: SSE 事件 type=route「正在联网搜索」
+
+    alt route = KB
+        C->>A: chat(sessionId, message)（现有链路，不动）
+        A->>M: 向量检索
+    else route = WEB
+        C->>W: search("今日电影上映")
+        W->>W: 调搜索 API → 拼【参考资料】
+        C->>A: webSearchAssistant.chat(sessionId, 资料+问题)
+    else route = CHAT
+        C->>A: plainAssistant.chat(sessionId, message)
+    end
+
+    A-->>U: SSE chunk × N → done
+```
 
 
 
