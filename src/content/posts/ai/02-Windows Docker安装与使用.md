@@ -86,3 +86,11 @@ docker compose ps
 ## Ali镜像获取
 
 https://cr.console.aliyun.com/cn-hangzhou/instances/mirrors
+
+## Docker常见命令
+
+```
+docker build -t aliyun-xxx-xx-subsystem-server.jar:v2.2 .
+docker images | grep system
+```
+

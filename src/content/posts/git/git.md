@@ -10,6 +10,16 @@ slug: git
 draft: false
 ---
 
+## git oneline查看提交
+
+当你相看某些提交时
+
+```
+git log --oneline --pretty="%h %ad %s" --date=short 2f7e67165^..9d1059b76
+git config --global alias.logd 'log --pretty="%h %ad %s" --date=short'
+git logd 2f7e67165^..9d1059b76
+```
+
 ## git worktree
 
 - 多分支的仓库进行sparse时，要先`git config core.bare false`，否则会出问题

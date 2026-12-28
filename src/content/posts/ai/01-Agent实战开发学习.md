@@ -835,6 +835,8 @@ ReAct = Reasoning + Act
 
 ReAct 的本质是 **推理和行动交替循环**；提示词 + 工具是实现手段，function calling 是现代更干净的实现方式
 
+**ReAct 循环：思考 → 行动 → 观察 → 再思考**
+
 ### 老式ReAct
 
 prompt 约定文本格式，框架正则解析文本
