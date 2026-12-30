@@ -861,7 +861,9 @@ public interface ReActAssistant {
 }
 ```
 
-其中` @Agent("基于用户提供的问题进行思考和回答")`是给其他Agentic看的 告诉 Agentic 框架 / 其他 Agent：这个智能体的能力说明
+其中` @Agent("基于用户提供的问题进行思考和回答")`是给其他Agentic看的 
+
+告诉 Agentic 框架 / 其他 Agent：这个智能体的能力说明
 
 ### 现代ReAct
 
